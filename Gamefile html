@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=1.5">
+    <title>🌸 Cutie Farm - Enchanted Edition 🌸</title>
+    <style>
+        :root {
+            --sky-spring: #e8f4f8;
+            --grass-spring: #c8e6c9;
+            --sky-summer: #fce4b8;
+            --grass-summer: #aed581;
+            --sky-autumn: #ffe0b2;
+            --grass-autumn: #c9a87c;
+            --sky-winter: #e3f2fd;
+            --grass-winter: #b0bec5;
+            --soil: #b08968;
+            --soil-dark: #8d6e4c;
+            --card: #fffdf7;
+            --text: #4e342e;
+            --shadow: 0 4px 15px rgba(0,0,0,0.08);
+            --radius: 18px;
+            --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            transition: background 1s, color 0.8s;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background: linear-gradient(180deg, #dceefb 0%, #e8f4f8 25%, #f0f7e6 55%, #d4ecc8 100%);
+            min-height:100vh; display:flex; align-items:center; justify-content:center;
+            font-family:var(--font); padding:10px; user-select:none;
+            -webkit-tap-highlight-color:transparent; transition:background 1s;
+        }
+        body.season-spring { background: linear-gradient(180deg, #e3f2fd 0%, #f1f8e9 40%, #dcedc8 100%); }
+        body.season-summer { background: linear-gradient(180deg, #fff3e0 0%, #fff8e1 30%, #f1f8e9 70%, #dcedc8 100%); }
+        body.season-autumn { background: linear-gradient(180deg, #ffe0b2 0%, #ffcc80 20%, #efebe9 60%, #d7ccc8 100%); }
+        body.season-winter { background: linear-gradient(180deg, #e3f2fd 0%, #bbdefb 30%, #f5f5f5 70%, #e0e0e0 100%); }
+
+        #game-wrapper {
+            position:relative; z-index:1; width:100%; max-width:650px;
+            background: rgba(255,255,255,0.7); backdrop-filter:blur(25px);
+            -webkit-backdrop-filter:blur(25px); border-radius:28px;
+            box-shadow:0 12px 40px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.6) inset;
+            padding:16px 14px 20px; border:3px solid rgba(255,255,255,0.7);
+        }
+        #header {
+            display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+            gap:10px; margin-bottom:10px; padding:0 4px;
+        }
+        #logo { font-size:1.6em; font-weight:700; color:#5d4037; display:flex; align-items:center; gap:8px; }
+        #stats { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .stat-badge {
+            display:flex; align-items:center; gap:5px; background:white; padding:6px 12px;
+            border-radius:20px; font-weight:600; font-size:0.8em; box-shadow:0 2px 8px rgba(0,0,0,0.06);
+            border:2px solid #f5f0e8;
+        }
+        .stat-badge.coins { color:#e65100; border-color:#ffe0b2; background:#fff8e1; }
+        .stat-badge.level { color:#6a1b9a; border-color:#e1bee7; background:#fce4ec; }
+        .stat-badge.xp { color:#4a148c; border-color:#ce93d8; background:#f3e5f5; }
+
+        #farm-container {
+            background: rgba(249,243,228,0.8); border-radius:20px; padding:12px;
+            border:3px solid #e8dcc8; margin-bottom:10px; position:relative;
+        }
+        #farm-grid {
+            display:grid; grid-template-columns:repeat(4,1fr); gap:8px; justify-items:center;
+        }
+        .plot {
+            width:100%; aspect-ratio:1/1; max-width:100px; border-radius:12px; cursor:pointer;
+            position:relative; display:flex; align-items:center; justify-content:center;
+            font-size:2.2em; transition:all 0.2s; box-shadow:0 4px 10px rgba(0,0,0,0.1);
+            background:var(--soil); border:3px solid var(--soil-dark); min-height:65px;
+        }
+        .plot.locked { background:#d7ccc8; border-color:#bcaaa4; opacity:0.7; }
+        .plot.empty { background:linear-gradient(145deg, #c9a882, #b08968); }
+        .plot.growing { background:linear-gradient(145deg, #a08060, #8d6e4c); }
+        .plot.needs-water { border-color:#e57373; animation: waterAlert 1.2s infinite; }
+        .plot.ready { border-color:#66bb6a; animation: readyGlow 1.2s infinite; }
+        .plot.withered { background:#9e9e9e; border-color:#757575; }
+        @keyframes waterAlert{ 0%,100%{box-shadow:0 0 0 4px rgba(229,115,115,0.3);} 50%{box-shadow:0 0 0 12px rgba(229,115,115,0.05);} }
+        @keyframes readyGlow{ 0%,100%{box-shadow:0 0 14px rgba(102,187,106,0.5);} 50%{box-shadow:0 0 26px rgba(102,187,106,0.8);} }
+
+        #toolbar { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:8px; }
+        .btn {
+            padding:8px 15px; border-radius:20px; border:none; cursor:pointer; font-weight:600;
+            font-size:0.8em; font-family:var(--font); box-shadow:0 2px 8px rgba(0,0,0,0.08);
+            transition:all 0.2s; display:flex; align-items:center; gap:5px; background:#fff;
+        }
+        .btn:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(0,0,0,0.12); }
+        .btn:active { transform:scale(0.95); }
+
+        #inventory-bar {
+            display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px;
+            background:#fff9f0; border-radius:16px; margin-bottom:8px; border:2px solid #f0e0c0;
+            font-size:0.85em; overflow-x:auto; white-space:nowrap;
+        }
+        .inv-item {
+            background:#fff; border-radius:16px; padding:4px 10px; display:flex; align-items:center;
+            gap:4px; cursor:pointer; border:2px solid #e8d5b0; font-weight:600;
+            transition:0.15s; white-space:nowrap;
+        }
+        .inv-item:hover { background:#fff3e0; border-color:#ffb74d; }
+        .inv-item .inv-count { background:#e8d5b0; border-radius:12px; padding:2px 7px; font-size:0.8em; }
+
+        #bunny {
+            position:absolute; font-size:2em; cursor:pointer; transition:all 0.5s;
+            z-index:10; animation: bunnyHop 6s infinite; pointer-events:auto;
+        }
+        @keyframes bunnyHop{ 0%,100%{transform:translateY(0);} 30%{transform:translateY(-8px);} 50%{transform:translateY(0);} }
+
+        .overlay {
+            position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.35);
+            z-index:100; display:flex; align-items:center; justify-content:center;
+        }
+        .popup {
+            background:white; border-radius:22px; padding:18px; box-shadow:0 20px 40px rgba(0,0,0,0.25);
+            max-width:450px; width:90%; max-height:80vh; overflow-y:auto; border:3px solid #f5f0e8;
+            animation: popIn 0.2s ease-out;
+        }
+        @keyframes popIn{ from{transform:scale(0.9); opacity:0;} to{transform:scale(1); opacity:1;} }
+
+        #notifications-container {
+            position:fixed; top:50px; left:50%; transform:translateX(-50%); z-index:200;
+            pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:4px;
+        }
+        .floating-note {
+            font-weight:700; font-size:0.9em; padding:6px 14px; border-radius:16px;
+            background:white; box-shadow:0 6px 16px rgba(0,0,0,0.2); animation: floatUp 1.8s forwards;
+        }
+        @keyframes floatUp{ 0%{opacity:1; transform:translateY(0);} 100%{opacity:0; transform:translateY(-70px);} }
+
+        @media (max-width:500px) {
+            #game-wrapper { padding:10px; }
+            .plot { font-size:1.6em; min-height:50px; }
+        }
+    </style>
+</head>
+<body>
+<div id="game-wrapper">
+    <div id="header">
+        <div id="logo"><span>🌸</span>Cutie Farm</div>
+        <div id="stats">
+            <div class="stat-badge coins"><span>🪙</span> <span id="coin-display">120</span></div>
+            <div class="stat-badge level"><span>⭐</span>Lv.<span id="level-display">1</span></div>
+            <div class="stat-badge xp"><span>✨</span><span id="xp-display">0</span>/<span id="xp-needed">150</span></div>
+        </div>
+    </div>
+    <div id="farm-container">
+        <div id="farm-grid"></div>
+    </div>
+    <div id="inventory-bar"><span>🎒 Bag:</span></div>
+    <div id="toolbar">
+        <button class="btn" id="btn-water-all">💧 Water All</button>
+        <button class="btn" id="btn-shop">🛒 Shop</button>
+        <button class="btn" id="btn-craft">🔨 Craft</button>
+        <button class="btn" id="btn-orders">📋 Orders</button>
+        <button class="btn" id="btn-decor">🏡 Decor</button>
+        <button class="btn" id="btn-achievements">🏆</button>
+        <button class="btn" id="btn-stats">📊 Stats</button>
+        <button class="btn" id="btn-reset">🔄 New</button>
+    </div>
+    <div id="bunny" style="display:none;">🐰</div>
+</div>
+<div id="notifications-container"></div>
+
+<script>
+    (function(){
+        // ────────────────────────────── CONFIG ──────────────────────────────
+        const TOTAL_PLOTS = 16, INITIAL_UNLOCKED = 8, GREENHOUSE_PLOTS = 4;
+        const SEASON_DURATION = 300; // seconds (5 min per season for demo)
+        const CROPS = {
+            strawberry:{ name:'Strawberry', emoji:'🍓', growTime:20, cost:8, sell:20, xp:12, season:['spring'] },
+            carrot:{ name:'Carrot', emoji:'🥕', growTime:35, cost:15, sell:38, xp:22, season:['spring','autumn'] },
+            sunflower:{ name:'Sunflower', emoji:'🌻', growTime:55, cost:28, sell:65, xp:38, season:['summer'] },
+            tomato:{ name:'Tomato', emoji:'🍅', growTime:80, cost:45, sell:100, xp:55, season:['summer'] },
+            blueberry:{ name:'Blueberry', emoji:'🫐', growTime:110, cost:65, sell:150, xp:80, season:['autumn'] },
+            rose:{ name:'Rose', emoji:'🌹', growTime:160, cost:95, sell:230, xp:110, season:['spring','winter'] },
+            melon:{ name:'Melon', emoji:'🍈', growTime:200, cost:130, sell:320, xp:150, season:['summer','autumn'] },
+            peach:{ name:'Peach', emoji:'🍑', growTime:260, cost:180, sell:440, xp:200, season:['spring'] }
+        };
+        const CRAFT_RECIPES = {
+            jam:{ name:'🍓Strawberry Jam', input:{strawberry:3}, output:'jam', sell:80, xp:30 },
+            juice:{ name:'🥕Carrot Juice', input:{carrot:2}, output:'juice', sell:60, xp:20 },
+            bouquet:{ name:'💐Flower Bouquet', input:{sunflower:1,rose:1}, output:'bouquet', sell:360, xp:80 }
+        };
+        const DECORATIONS = [
+            { id:'scarecrow', name:'Scarecrow', emoji:'🐦‍⬛', cost:200, bonus:'waterDuration', value:0.3, desc:'Crops stay watered 30% longer' },
+            { id:'greenhouse_lamp', name:'Grow Lamp', emoji:'💡', cost:350, bonus:'growthSpeed', value:0.15, desc:'Crops grow 15% faster' },
+            { id:'lucky_cat', name:'Lucky Cat', emoji:'🐱', cost:500, bonus:'xpBoost', value:0.2, desc:'+20% XP from harvests' }
+        ];
+
+        // ────────────────────────────── STATE ──────────────────────────────
+        let state = {
+            coins:120, level:1, xp:0, unlockedPlots:8, greenhouseUnlocked:false,
+            plots:[], greenhouse:[],
+            inventory:{}, // { cropKey: quantity, jam: qty, ... }
+            season:'spring', seasonStartTime: Date.now(),
+            bunnyUnlocked:false, bunnyCooldown:0,
+            orders:[], lastOrdersRefresh:'',
+            achievements:{}, // { key: {name,desc,goal,progress,rewarded} }
+            decorationsOwned:[], activeDecorations:[],
+            stats:{ totalHarvests:0, totalWatered:0, totalCoinsEarned:0 }
+        };
+
+        function createEmptyPlots(count){ return Array(count).fill(null).map(()=>({state:'empty',cropType:null,plantedAt:null,watered:false})); }
+        function freshState(){
+            return {
+                coins:120, level:1, xp:0, unlockedPlots:8, greenhouseUnlocked:false,
+                plots:createEmptyPlots(TOTAL_PLOTS).map((p,i)=> i<8?p:{...p,state:'locked'}),
+                greenhouse:createEmptyPlots(GREENHOUSE_PLOTS),
+                inventory:{}, season:'spring', seasonStartTime:Date.now(),
+                bunnyUnlocked:false, bunnyCooldown:0,
+                orders:[], lastOrdersRefresh:'',
+                achievements:{
+                    harvest10:{name:'First Harvests',desc:'Harvest 10 crops',goal:10,progress:0,rewarded:false,reward:50},
+                    water50:{name:'Watering Can',desc:'Water 50 times',goal:50,progress:0,rewarded:false,reward:100},
+                    level5:{name:'Green Thumb',desc:'Reach level 5',goal:5,progress:0,rewarded:false,reward:150}
+                },
+                decorationsOwned:[], activeDecorations:[],
+                stats:{ totalHarvests:0, totalWatered:0, totalCoinsEarned:0 }
+            };
+        }
+
+        // Load / Save
+        function save(){ try{ localStorage.setItem('cutieFarmEnhanced', JSON.stringify(state)); }catch(e){} }
+        function load(){
+            try{
+                const raw = localStorage.getItem('cutieFarmEnhanced');
+                if(raw){ state = JSON.parse(raw); migrateState(); return true; }
+            }catch(e){}
+            return false;
+        }
+        function migrateState(){
+            if(!state.greenhouse) state.greenhouse = createEmptyPlots(GREENHOUSE_PLOTS);
+            if(!state.inventory) state.inventory = {};
+            if(!state.season) state.season = 'spring';
+            if(!state.orders) state.orders = [];
+            if(!state.decorationsOwned) state.decorationsOwned = [];
+            if(!state.achievements) state.achievements = {};
+            if(!state.stats) state.stats = {totalHarvests:0,totalWatered:0,totalCoinsEarned:0};
+            syncLockedPlots();
+        }
+
+        function syncLockedPlots(){
+            for(let i=0;i<TOTAL_PLOTS;i++){
+                if(i<state.unlockedPlots && state.plots[i].state==='locked') state.plots[i]={state:'empty',cropType:null,plantedAt:null,watered:false};
+                else if(i>=state.unlockedPlots) state.plots[i]={state:'locked',cropType:null,plantedAt:null,watered:false};
+            }
+        }
+
+        // ────────────────────────────── SEASONS ──────────────────────────────
+        function updateSeason(){
+            const elapsed = (Date.now() - state.seasonStartTime)/1000;
+            if(elapsed >= SEASON_DURATION){
+                const seasons = ['spring','summer','autumn','winter'];
+                let idx = seasons.indexOf(state.season);
+                state.season = seasons[(idx+1)%4];
+                state.seasonStartTime = Date.now();
+                document.body.className = 'season-'+state.season;
+            } else {
+                document.body.className = 'season-'+state.season;
+            }
+        }
+
+        // ────────────────────────────── BONUSES ──────────────────────────────
+        function getGrowthSpeedMultiplier(){
+            let mult = 1;
+            state.activeDecorations.forEach(d=>{ if(d.bonus==='growthSpeed') mult += d.value; });
+            return mult;
+        }
+        function getWaterDurationMultiplier(){
+            let mult = 1;
+            state.activeDecorations.forEach(d=>{ if(d.bonus==='waterDuration') mult += d.value; });
+            return mult;
+        }
+        function getXpMultiplier(){
+            let mult = 1;
+            state.activeDecorations.forEach(d=>{ if(d.bonus==='xpBoost') mult += d.value; });
+            return mult;
+        }
+
+        // ────────────────────────────── PLOT LOGIC ──────────────────────────────
+        function getEffectiveState(plot){
+            if(plot.state==='locked'||plot.state==='empty'||plot.state==='withered'||plot.state==='ready') return plot.state;
+            if(plot.state==='growing' && plot.cropType && plot.plantedAt){
+                const crop = CROPS[plot.cropType]; if(!crop) return 'empty';
+                const elapsed = (Date.now()-plot.plantedAt)/1000;
+                const growTime = crop.growTime / getGrowthSpeedMultiplier();
+                const waterDuration = growTime * 0.55 * getWaterDurationMultiplier();
+                if(plot.watered && elapsed >= growTime*1.5) return 'withered';
+                if(plot.watered && elapsed >= growTime) return 'ready';
+                if(!plot.watered && elapsed >= waterDuration) return 'withered';
+                if(!plot.watered && elapsed >= growTime*0.45) return 'needs-water';
+                return 'growing';
+            }
+            return plot.state;
+        }
+
+        function getProgress(plot){
+            if(!plot.cropType||!plot.plantedAt||plot.state==='empty'||plot.state==='locked') return 0;
+            const crop = CROPS[plot.cropType]; if(!crop) return 0;
+            const growTime = crop.growTime / getGrowthSpeedMultiplier();
+            const elapsed = (Date.now()-plot.plantedAt)/1000;
+            return Math.min(100, Math.round((elapsed/growTime)*100));
+        }
+
+        function waterPlot(index, isGreenhouse=false){
+            const plot = isGreenhouse ? state.greenhouse[index] : state.plots[index];
+            if(getEffectiveState(plot)==='needs-water' && plot.state==='growing' && !plot.watered){
+                plot.watered=true; state.stats.totalWatered++; save(); renderAll();
+                spawnParticles('💧',5, getPlotElement(index,isGreenhouse));
+                showNotification('Watered! 💧');
+                checkAchievements();
+            }
+        }
+        function harvestPlot(index, isGreenhouse=false){
+            const plot = isGreenhouse ? state.greenhouse[index] : state.plots[index];
+            if(getEffectiveState(plot)!=='ready') return;
+            const crop = CROPS[plot.cropType];
+            if(!crop) return;
+            const cropKey = plot.cropType;
+            state.inventory[cropKey] = (state.inventory[cropKey]||0)+1;
+            state.stats.totalHarvests++;
+            state.stats.totalCoinsEarned += crop.sell;
+            addXP(Math.floor(crop.xp * getXpMultiplier()));
+            plot.state='empty'; plot.cropType=null; plot.plantedAt=null; plot.watered=false;
+            save(); renderAll();
+            spawnParticles('🌟',6, getPlotElement(index,isGreenhouse));
+            showNotification(`Harvested ${crop.emoji}! +1 in bag`);
+            checkAchievements();
+        }
+
+        function clearWithered(index, isGreenhouse=false){
+            const plot = isGreenhouse ? state.greenhouse[index] : state.plots[index];
+            if(getEffectiveState(plot)==='withered'){
+                plot.state='empty'; plot.cropType=null; plot.plantedAt=null; plot.watered=false;
+                save(); renderAll();
+            }
+        }
+
+        function unlockPlot(index){
+            if(index>=state.unlockedPlots){
+                const cost = 50 + (index-INITIAL_UNLOCKED)*80;
+                if(state.coins>=cost){
+                    state.coins-=cost; state.unlockedPlots=index+1; syncLockedPlots();
+                    save(); renderAll(); showNotification(`Plot unlocked! -${cost}🪙`);
+                }else showNotification('Not enough coins');
+            }
+        }
+
+        // ────────────────────────────── GREENHOUSE ──────────────────────────────
+        function unlockGreenhouse(){
+            if(!state.greenhouseUnlocked && state.level>=8 && state.coins>=800){
+                state.coins-=800; state.greenhouseUnlocked=true;
+                state.greenhouse = createEmptyPlots(GREENHOUSE_PLOTS);
+                save(); renderAll(); showNotification('🌿 Greenhouse unlocked!');
+            }
+        }
+
+        // ────────────────────────────── INVENTORY & CRAFTING ──────────────────────────────
+        function sellItem(itemKey){
+            const crop = CROPS[itemKey];
+            if(crop && (state.inventory[itemKey]||0)>0){
+                state.inventory[itemKey]--; state.coins+=crop.sell; state.stats.totalCoinsEarned+=crop.sell;
+                save(); renderAll(); showNotification(`Sold ${crop.emoji} +${crop.sell}🪙`);
+            } else showNotification('Not enough in bag');
+        }
+        function craftRecipe(recipeKey){
+            const recipe = CRAFT_RECIPES[recipeKey];
+            for(let ingr in recipe.input){
+                if((state.inventory[ingr]||0) < recipe.input[ingr]){ showNotification('Missing ingredients'); return; }
+    
